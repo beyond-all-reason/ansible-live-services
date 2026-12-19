@@ -2,9 +2,6 @@ FROM node:14-bullseye AS builder
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends git \
-    && rm -rf /var/lib/apt/lists/*
-
 ARG BAR_DB_VERSION=master
 RUN git clone --depth 1 --branch ${BAR_DB_VERSION} \
     https://github.com/beyond-all-reason/bar-db.git .
@@ -19,7 +16,9 @@ FROM node:14-bullseye-slim
 WORKDIR /app
 
 # p7zip-full is required for extracting .sd7 map files
-RUN apt-get update && apt-get install -y --no-install-recommends tini p7zip-full \
+RUN sed -i 's|deb.debian.org/debian-security|archive.debian.org/debian-security|' /etc/apt/sources.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends tini p7zip-full \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/dist ./dist

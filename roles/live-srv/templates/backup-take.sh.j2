@@ -3,6 +3,7 @@
 # Dumps database with zstd compression and uploads to remote storage via rclone
 
 set -e -u -o pipefail
+umask 077
 
 if [[ $(id -u) != 0 ]]; then
     echo "This script must be run as root" >&2
@@ -12,7 +13,7 @@ fi
 BACKUP_DIR="/var/tmp/backup"
 BACKUP_FILE="bardb-$(date +%Y%m%d%H%M%S).dump.zst"
 RCLONE_CONFIG="/usr/local/etc/backup/rclone.conf"
-REMOTE_PATH="{{ backup_path }}"
+REMOTE_PATH={{ backup_path | quote }}
 
 echo "[$(date)] Starting backup..."
 
@@ -22,7 +23,7 @@ chmod 700 "$BACKUP_DIR"
 
 # Dump database from inside the postgres container, pipe through zstd on host
 echo "[$(date)] Dumping database..."
-podman exec postgres pg_dump -U bardb -d bardb -Fc -Z0 \
+podman exec postgres pg_dump -U bardb -d bar -Fc -Z0 \
     | ionice -c3 nice -n19 zstd --long -9 --stdout > "$BACKUP_DIR/$BACKUP_FILE"
 
 BACKUP_SIZE=$(du -h "$BACKUP_DIR/$BACKUP_FILE" | cut -f1)

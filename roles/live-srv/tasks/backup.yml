@@ -17,7 +17,6 @@
   loop:
     - /var/tmp/backup
     - /usr/local/etc/backup
-    - /usr/local/bin
 
 - name: Write rclone configuration
   ansible.builtin.copy:
