@@ -6,7 +6,9 @@
   ansible.builtin.hostname:
     name: "bar-live-srv-{{ inventory_hostname }}"
 - name: Install packages
-  ansible.builtin.package:
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
     name:
       - acl # for ansible become
       - bind9-dnsutils
