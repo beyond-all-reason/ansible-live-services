@@ -21,7 +21,7 @@
     create_home: true
     # ansible.builtin.user requires a pre-hashed password for /etc/shadow;
     # the plaintext password from vault is hashed at deploy time
-    password: "{{ sftp_upload_password | password_hash('sha512') }}"
+    password: "{{ sftp_upload_password | password_hash('sha512', (inventory_hostname | hash('sha256'))[:16]) }}"
     state: present
 
 # ChrootDirectory requires the chroot path to be owned by root and not writable
@@ -36,9 +36,9 @@
     group: root
     mode: "0755"
 
-- name: Create upload directory inside chroot
+- name: Set permissions on the upload directory before mounting it
   ansible.builtin.file:
-    path: "/home/{{ sftp_upload_user }}/demos"
+    path: /opt/bar-db/demos/unprocessed
     state: directory
     owner: "{{ sftp_upload_user }}"
     group: sftpusers

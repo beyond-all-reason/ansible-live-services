@@ -18,14 +18,14 @@
     state: restarted
 
 # Application services
-- name: Restart bar-db
-  ansible.builtin.systemd_service:
-    name: bar-db.service
-    state: restarted
-
 - name: Restart bar-db-processor
   ansible.builtin.systemd_service:
     name: bar-db-processor.service
+    state: restarted
+
+- name: Restart bar-db
+  ansible.builtin.systemd_service:
+    name: bar-db.service
     state: restarted
 
 - name: Restart bar-live-services
