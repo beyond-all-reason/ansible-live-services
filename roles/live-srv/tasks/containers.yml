@@ -10,6 +10,7 @@
     state: present
     name: postgres_password
     data: "{{ postgres_password }}"
+  no_log: true
 - name: Set up PostgreSQL container
   containers.podman.podman_container:
     name: postgres
@@ -67,7 +68,9 @@
   ansible.builtin.file:
     path: /opt/bar-db/config
     state: directory
-    mode: "0755"
+    owner: root
+    group: root
+    mode: "0700"
 - name: Create bar-db data directories
   ansible.builtin.file:
     path: "/opt/bar-db/{{ item }}"
@@ -83,22 +86,29 @@
   ansible.builtin.template:
     src: bar-db.config.json.j2
     dest: /opt/bar-db/config/config.json
-    mode: "0644"
+    owner: root
+    group: root
+    mode: "0600"
   no_log: true
   notify:
     - Restart bar-db
     - Restart bar-db-processor
 
 # Build bar-db image
+- name: Create a separate build directory for bar-db
+  ansible.builtin.file:
+    path: /opt/bar-db/build
+    state: directory
+    mode: "0755"
 - name: Copy bar-db Dockerfile
   ansible.builtin.copy:
     src: Dockerfile.bar-db
-    dest: /opt/bar-db/Dockerfile
+    dest: /opt/bar-db/build/Dockerfile
     mode: "0644"
 - name: Build bar-db container image
   containers.podman.podman_image:
     name: localhost/bar-db
-    path: /opt/bar-db
+    path: /opt/bar-db/build
     build:
       file: Dockerfile
       extra_args: "--build-arg BAR_DB_VERSION={{ bar_db_version }}"
@@ -114,7 +124,7 @@
     state: quadlet
     image: localhost/bar-db:latest
     volumes:
-      - "/opt/bar-db/config:/config:ro"
+      - "/opt/bar-db/config:/config:idmap,ro"
       - "/opt/bar-db/maps:/data/maps:idmap,ro"
       - "/opt/bar-db/demos:/data/demos:idmap,ro"
     tmpfs:
@@ -145,7 +155,7 @@
     image: localhost/bar-db:latest
     command: ["node", "-r", "source-map-support/register", "./dist/bar-db-cli.js", "--config", "/config/config.json"]
     volumes:
-      - "/opt/bar-db/config:/config:ro"
+      - "/opt/bar-db/config:/config:idmap,ro"
       - "/opt/bar-db/maps:/data/maps:idmap"
       - "/opt/bar-db/demos:/data/demos:idmap"
     tmpfs:
