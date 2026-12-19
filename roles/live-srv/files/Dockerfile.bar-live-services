@@ -2,9 +2,6 @@ FROM node:14-bullseye AS builder
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends git \
-    && rm -rf /var/lib/apt/lists/*
-
 ARG BAR_LIVE_SERVICES_VERSION=main
 RUN git clone --depth 1 --branch ${BAR_LIVE_SERVICES_VERSION} \
     https://github.com/beyond-all-reason/bar-live-services.git .
@@ -20,7 +17,9 @@ FROM node:14-bullseye-slim
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends tini \
+RUN sed -i 's|deb.debian.org/debian-security|archive.debian.org/debian-security|' /etc/apt/sources.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends tini \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/.nuxt ./.nuxt
