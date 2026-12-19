@@ -28,6 +28,9 @@
       - "AutoUpdate=registry"
       - "Pull=newer"
       - "UserNS=auto"
+      - "HealthCmd=pg_isready -h 127.0.0.1 -U bardb -d bardb"
+      - "HealthInterval=5s"
+      - "Notify=healthy"
       - |
         [Install]
         WantedBy=default.target
@@ -78,6 +81,7 @@
     mode: "0755"
   loop:
     - maps
+    - memory-store
     - demos
     - demos/unprocessed
     - demos/processed
@@ -127,6 +131,7 @@
       - "/opt/bar-db/config:/config:idmap,ro"
       - "/opt/bar-db/maps:/data/maps:idmap,ro"
       - "/opt/bar-db/demos:/data/demos:idmap,ro"
+      - "/opt/bar-db/memory-store:/app/memory-store:idmap,ro"
     tmpfs:
       /tmp: "size=1G"
     network: priv.network
@@ -134,18 +139,13 @@
       - "UserNS=auto"
       - |
         [Unit]
-        After=postgres.service redis.service
+        Wants=bar-db-processor.service
+        After=postgres.service redis.service bar-db-processor.service
         Requires=postgres.service redis.service
       - |
         [Install]
         WantedBy=default.target
   notify: Restart bar-db
-- name: Start and enable bar-db service
-  ansible.builtin.systemd_service:
-    name: bar-db.service
-    enabled: true
-    state: started
-    daemon_reload: true
 
 # bar-db Processor Service (background processing)
 - name: Set up bar-db-processor container
@@ -158,11 +158,16 @@
       - "/opt/bar-db/config:/config:idmap,ro"
       - "/opt/bar-db/maps:/data/maps:idmap"
       - "/opt/bar-db/demos:/data/demos:idmap"
+      - "/opt/bar-db/memory-store:/app/memory-store:idmap"
     tmpfs:
       /tmp: "size=1G"
     network: priv.network
     quadlet_options:
       - "UserNS=auto"
+      # The processor writes maps.json after schema setup and the user cache.
+      - "HealthCmd=test /app/memory-store/maps.json -nt /run/.containerenv"
+      - "HealthInterval=5s"
+      - "Notify=healthy"
       - |
         [Unit]
         After=postgres.service redis.service
@@ -174,6 +179,13 @@
 - name: Start and enable bar-db-processor service
   ansible.builtin.systemd_service:
     name: bar-db-processor.service
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Start and enable bar-db service
+  ansible.builtin.systemd_service:
+    name: bar-db.service
     enabled: true
     state: started
     daemon_reload: true
